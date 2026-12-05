@@ -2,6 +2,7 @@
 const STRINGS = {
   en: {
     subtitle: 'Official commute notices in your language',
+    typeInstead: 'Or type your trip',
     micTapToSpeak: 'Tap to speak your trip',
     micTapToStop: 'Listening... Tap to stop',
     micHint: 'Say start and destination (e.g., "Swargate to Katraj in Pune")',
@@ -35,7 +36,16 @@ const STRINGS = {
     openOla: 'Open Ola',
     openPmpml: 'Open PMPML app',
     openPuneMetro: 'Pune Metro WhatsApp',
+    walkLabel: 'Walk',
     transitHeading: 'Transit options',
+    useLiveLocation: 'Use my live location',
+    stopLiveLocation: 'Stop live location',
+    locationOff: 'Location sharing is off.',
+    locationWaiting: 'Waiting for your location…',
+    locationUnavailable: 'Live location is not available in this browser.',
+    locationDenied: 'Could not read location. Check browser permission and try again.',
+    fareConfirm: 'Fare varies; confirm in your ride app.',
+    fareUnavailable: 'Fare not provided',
     metroOrBus: 'Metro or bus?',
     metroBtn: 'Metro',
     busBtn: 'Bus',
@@ -69,6 +79,7 @@ const STRINGS = {
   },
   hi: {
     subtitle: 'आपकी भाषा में आधिकारिक यात्रा सूचनाएँ',
+    typeInstead: 'या लिखकर बताएँ',
     micTapToSpeak: 'बोलकर रास्ता बताएँ',
     micTapToStop: 'सुन रहा हूँ... रोकने के लिए टैप करें',
     micHint: 'कहाँ से कहाँ जाना है बोलें (जैसे "पुणे में स्वारगेट से कात्रज")',
@@ -102,7 +113,16 @@ const STRINGS = {
     openOla: 'Ola खोलें',
     openPmpml: 'PMPML ऐप खोलें',
     openPuneMetro: 'पुणे मेट्रो WhatsApp',
+    walkLabel: 'पैदल चलें',
     transitHeading: 'यात्रा विकल्प',
+    useLiveLocation: 'मेरी लाइव लोकेशन इस्तेमाल करें',
+    stopLiveLocation: 'लाइव लोकेशन रोकें',
+    locationOff: 'लोकेशन साझा करना बंद है।',
+    locationWaiting: 'आपकी लोकेशन का इंतज़ार है…',
+    locationUnavailable: 'इस ब्राउज़र में लाइव लोकेशन उपलब्ध नहीं है।',
+    locationDenied: 'लोकेशन नहीं मिल सकी। ब्राउज़र अनुमति जाँचें।',
+    fareConfirm: 'किराया बदल सकता है; राइड ऐप में पुष्टि करें।',
+    fareUnavailable: 'किराया उपलब्ध नहीं',
     metroOrBus: 'मेट्रो या बस?',
     metroBtn: 'मेट्रो',
     busBtn: 'बस',
@@ -136,6 +156,7 @@ const STRINGS = {
   },
   mr: {
     subtitle: 'तुमच्या भाषेत अधिकृत प्रवास सूचना',
+    typeInstead: 'किंवा टाइप करा',
     micTapToSpeak: 'बोलून प्रवास सांगा',
     micTapToStop: 'ऐकत आहे... थांबण्यासाठी टॅप करा',
     micHint: 'कोठून कोठे जायचे ते बोला (उदा. "पुण्यात स्वारगेटहून कात्रजला")',
@@ -169,7 +190,16 @@ const STRINGS = {
     openOla: 'Ola उघडा',
     openPmpml: 'PMPML अ‍ॅप उघडा',
     openPuneMetro: 'पुणे मेट्रो WhatsApp',
+    walkLabel: 'चालत जा',
     transitHeading: 'प्रवास पर्याय',
+    useLiveLocation: 'माझे लाइव्ह लोकेशन वापरा',
+    stopLiveLocation: 'लाइव्ह लोकेशन थांबवा',
+    locationOff: 'लोकेशन शेअरिंग बंद आहे.',
+    locationWaiting: 'तुमच्या लोकेशनची वाट पाहत आहे…',
+    locationUnavailable: 'या ब्राउझरमध्ये लाइव्ह लोकेशन उपलब्ध नाही.',
+    locationDenied: 'लोकेशन मिळाले नाही. ब्राउझर परवानगी तपासा.',
+    fareConfirm: 'भाडे बदलू शकते; राइड अॅपमध्ये खात्री करा.',
+    fareUnavailable: 'भाडे दिलेले नाही',
     metroOrBus: 'मेट्रो की बस?',
     metroBtn: 'मेट्रो',
     busBtn: 'बस',
@@ -224,7 +254,7 @@ function safeStorageSet(key, value) {
 }
 
 const state = {
-  lang: safeStorageGet('raahai_lang') || 'en',
+  lang: 'en',
   mode: '',
   lastCommute: null,
   lastAlerts: [],
@@ -237,6 +267,10 @@ const state = {
   recordingChunks: [],
   recordingTimer: null,
   pendingUnderstood: null,
+  locationWatchId: null,
+  liveOriginLatLng: null,
+  lastLiveRouteAt: 0,
+  lastLiveRoutePoint: null,
 };
 
 if (!STRINGS[state.lang]) state.lang = 'en';
@@ -253,7 +287,8 @@ const els = {
   confirmYesBtn: document.getElementById('confirm-yes-btn'),
   confirmEditBtn: document.getElementById('confirm-edit-btn'),
   subtitle: document.getElementById('app-subtitle'),
-  langChips: document.querySelectorAll('.chip[data-lang]'),
+  manualFormDetails: document.getElementById('manual-form-details'),
+  typeInsteadSummary: document.getElementById('type-instead-summary'),
   form: document.getElementById('commute-form'),
   cityInput: document.getElementById('city-input'),
   originInput: document.getElementById('origin-input'),
@@ -299,6 +334,8 @@ const els = {
   transitEmptyText: document.getElementById('transit-empty-text'),
   gmapsTransitFallbackBtn: document.getElementById('gmaps-transit-fallback-btn'),
   modeCard: document.getElementById('mode-card'),
+  locationToggle: document.getElementById('location-toggle'),
+  locationStatus: document.getElementById('location-status'),
   aboutLine: document.getElementById('about-line'),
 };
 
@@ -391,6 +428,7 @@ function applyStrings() {
   const s = t();
   document.documentElement.lang = state.lang;
   els.subtitle.textContent = s.subtitle;
+  if (els.typeInsteadSummary) els.typeInsteadSummary.textContent = s.typeInstead;
   els.micBtnLabel.textContent = state.recorder ? s.micTapToStop : s.micTapToSpeak;
   els.micHint.textContent = s.micHint;
   els.confirmYesBtn.textContent = s.confirmYes;
@@ -407,6 +445,8 @@ function applyStrings() {
   els.gmapsTrafficBtn.textContent = s.openGmapsTraffic;
   els.gmapsTransitFallbackBtn.textContent = s.openGmapsTransit;
   els.transitHeading.textContent = s.transitHeading;
+  els.locationToggle.textContent = state.locationWatchId === null ? s.useLiveLocation : s.stopLiveLocation;
+  if (state.locationWatchId === null) els.locationStatus.textContent = s.locationOff;
   els.metroChoiceText.textContent = s.metroOrBus;
   els.chooseMetroBtn.textContent = s.metroBtn;
   els.chooseBusBtn.textContent = s.busBtn;
@@ -419,10 +459,6 @@ function applyStrings() {
   els.modeBtns.forEach((btn) => {
     const key = btn.dataset.mode || 'any';
     btn.textContent = s.modes[key];
-  });
-
-  els.langChips.forEach((chip) => {
-    chip.classList.toggle('active', chip.dataset.lang === state.lang);
   });
 }
 
@@ -629,6 +665,36 @@ function renderTransitOptions(data, commute, filterMetro = null) {
   els.transitOptionsList.innerHTML = '';
 
   const options = Array.isArray(data?.options) ? data.options : [];
+  const drive = data?.drive || null;
+
+  // Always show Cab & Auto cards with Google Maps driving time when available
+  if (drive && drive.duration_text) {
+    const roadSummary = document.createElement('div');
+    roadSummary.className = 'card transit-option';
+    const hdr = document.createElement('div');
+    hdr.className = 'transit-option-header';
+    hdr.textContent = `🚕 ${s.modes.cab} / 🛺 ${s.modes.auto} • ${drive.duration_text}${
+      drive.distance_text ? ` (${drive.distance_text})` : ''
+    }`;
+    roadSummary.appendChild(hdr);
+    const sub = document.createElement('p');
+    sub.style.margin = '4px 0 0';
+    sub.textContent = s.fixedLines.meter;
+    roadSummary.appendChild(sub);
+    const fare = document.createElement('p');
+    fare.className = 'transit-fare-note';
+    fare.textContent = s.fareConfirm;
+    roadSummary.appendChild(fare);
+    roadSummary.addEventListener('click', () => {
+      renderModeCard(
+        'cab',
+        { origin_latlng: drive.origin_latlng, destination_latlng: drive.destination_latlng },
+        commute
+      );
+    });
+    els.transitOptionsList.appendChild(roadSummary);
+  }
+
   if (options.length === 0) {
     els.gmapsTransitFallbackBtn.href = buildGoogleMapsUrl(
       commute.origin,
@@ -637,10 +703,18 @@ function renderTransitOptions(data, commute, filterMetro = null) {
       'transit'
     );
     els.transitEmptyCard.classList.remove('hidden');
+    if (commute.mode) {
+      renderModeCard(
+        commute.mode,
+        drive ? { origin_latlng: drive.origin_latlng, destination_latlng: drive.destination_latlng } : null,
+        commute
+      );
+    }
     return;
   }
 
   const anyMetro = options.some((o) => o.has_metro);
+
   if (anyMetro && !commute.mode && filterMetro === null) {
     els.metroChoiceCard.classList.remove('hidden');
     playFixedLine('how_travel');
@@ -649,11 +723,8 @@ function renderTransitOptions(data, commute, filterMetro = null) {
     els.transitStatusNote.classList.remove('hidden');
   }
 
-  const visible =
-    filterMetro === null
-      ? options
-      : options.filter((o) => (filterMetro ? o.has_metro : !o.has_metro));
-  const listToRender = visible.length > 0 ? visible : options;
+  // Always show all transit options with time and fare
+  const listToRender = options;
 
   listToRender.forEach((opt) => {
     const card = document.createElement('div');
@@ -661,7 +732,7 @@ function renderTransitOptions(data, commute, filterMetro = null) {
 
     const hdr = document.createElement('div');
     hdr.className = 'transit-option-header';
-    hdr.textContent = opt.fare_text ? `${opt.duration_text} • ${opt.fare_text}` : opt.duration_text;
+    hdr.textContent = `${opt.duration_text || ''} • ${opt.fare_text || s.fareUnavailable}`;
     card.appendChild(hdr);
 
     if (opt.notice_checked && opt.notice_status === 'may_be_affected') {
@@ -685,17 +756,49 @@ function renderTransitOptions(data, commute, filterMetro = null) {
       }
     }
 
-    (opt.steps || []).forEach((step) => {
+    // Collapse consecutive walk steps into one clean animated walk step
+    const collapsedSteps = [];
+    for (const step of opt.steps || []) {
+      const prev = collapsedSteps[collapsedSteps.length - 1];
+      if (step.mode === 'walk' && prev?.mode === 'walk') {
+        continue;
+      }
+      collapsedSteps.push(step);
+    }
+
+    collapsedSteps.forEach((step) => {
       const st = document.createElement('div');
-      st.className = 'transit-step';
       if (step.mode === 'walk') {
-        st.textContent = `Walk ${step.from_stop ? `to ${step.from_stop}` : ''}`.trim();
+        st.className = 'transit-step transit-step-walk';
+        const icon = document.createElement('span');
+        icon.className = 'walk-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = '🚶';
+        st.appendChild(icon);
+        const label = document.createTextNode(
+          `${s.walkLabel}${step.from_stop ? ` → ${step.from_stop}` : ''}`
+        );
+        st.appendChild(label);
       } else {
+        st.className = 'transit-step transit-step-ride';
+        const badge = document.createElement('span');
+        badge.className = 'step-badge';
         const line = step.line_short_name || step.line_name || step.mode.toUpperCase();
+        const modeIcon = step.mode === 'metro' ? '🚇' : step.mode === 'train' ? '🚆' : '🚌';
+        badge.textContent = `${modeIcon} ${line}`;
+        st.appendChild(badge);
+
         const stops = [step.from_stop, step.to_stop].filter(Boolean).join(' → ');
-        st.textContent = `[${step.mode.toUpperCase()} ${line}] ${stops}${
-          step.headsign ? ` (${step.headsign})` : ''
-        }`;
+        const times =
+          step.departure_text && step.arrival_text
+            ? ` • ${step.departure_text}–${step.arrival_text}`
+            : step.departure_text
+              ? ` • ${step.departure_text}`
+              : '';
+        const info = document.createTextNode(
+          `${stops}${step.headsign ? ` (${step.headsign})` : ''}${times}`
+        );
+        st.appendChild(info);
       }
       card.appendChild(st);
     });
@@ -707,9 +810,13 @@ function renderTransitOptions(data, commute, filterMetro = null) {
 
     els.transitOptionsList.appendChild(card);
   });
+
+  if (commute.mode) {
+    renderModeCard(commute.mode, listToRender[0] || options[0], commute);
+  }
 }
 
-async function fetchTransit(commute) {
+async function fetchTransit(commute, originLatLng = null) {
   try {
     const res = await fetch('/api/transit', {
       method: 'POST',
@@ -719,6 +826,7 @@ async function fetchTransit(commute) {
         origin: commute.origin,
         destination: commute.destination,
         language: state.lang,
+        originLatLng,
       }),
     });
     const data = await res.json();
@@ -730,6 +838,41 @@ async function fetchTransit(commute) {
   } catch {
     renderTransitOptions({ options: [] }, commute);
   }
+}
+
+function enableLiveLocation() {
+  if (!navigator.geolocation) {
+    els.locationStatus.textContent = t().locationUnavailable;
+    return;
+  }
+  els.locationToggle.textContent = t().stopLiveLocation;
+  els.locationStatus.textContent = t().locationWaiting;
+  state.locationWatchId = navigator.geolocation.watchPosition((position) => {
+    const point = { lat: position.coords.latitude, lng: position.coords.longitude };
+    state.liveOriginLatLng = point;
+    const accuracy = Math.round(position.coords.accuracy || 0);
+    els.locationStatus.textContent = `${t().stopLiveLocation} · accuracy about ${accuracy} m · updated ${formatDeviceTime(new Date())}`;
+    const now = Date.now();
+    const previous = state.lastLiveRoutePoint;
+    const movedEnough = !previous || Math.hypot(point.lat - previous.lat, point.lng - previous.lng) > 0.0015;
+    if (state.lastCommute && now - state.lastLiveRouteAt > 25000 && movedEnough) {
+      state.lastLiveRouteAt = now;
+      state.lastLiveRoutePoint = point;
+      fetchTransit(state.lastCommute, point);
+    }
+  }, () => {
+    els.locationStatus.textContent = t().locationDenied;
+    disableLiveLocation();
+  }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 });
+}
+
+function disableLiveLocation() {
+  if (state.locationWatchId !== null) navigator.geolocation?.clearWatch(state.locationWatchId);
+  state.locationWatchId = null;
+  state.liveOriginLatLng = null;
+  state.lastLiveRoutePoint = null;
+  els.locationToggle.textContent = t().useLiveLocation;
+  els.locationStatus.textContent = t().locationOff;
 }
 
 async function speakResultsSummary(alerts) {
@@ -804,8 +947,6 @@ function renderResults(data, commute, shouldSpeak = false) {
     speakResultsSummary(state.lastAlerts);
   }
 
-  fetchTransit(commute);
-
   if (state.staleTimer) {
     clearTimeout(state.staleTimer);
     state.staleTimer = null;
@@ -820,8 +961,13 @@ function renderResults(data, commute, shouldSpeak = false) {
 async function runAsk(commute, refresh = false, isStalePoll = false, shouldSpeak = false) {
   if (!isStalePoll) {
     hideStatusSections();
-    els.resultsSection.classList.add('hidden');
+    els.alertsList.innerHTML = '';
+    els.noNoticeCard.classList.add('hidden');
+    els.otherNoticesDetails.classList.add('hidden');
+    els.resultsSection.classList.remove('hidden');
     els.loadingSection.classList.remove('hidden');
+    // Fetch transit options immediately in parallel so they show in <1s
+    fetchTransit(commute, state.liveOriginLatLng);
   }
 
   try {
@@ -886,7 +1032,28 @@ function applyNeedsAnswer(value) {
   }
   state.pendingNeedsField = null;
   els.needsSection.classList.add('hidden');
-  handleSubmit();
+
+  const city = els.cityInput.value.trim();
+  const origin = els.originInput.value.trim();
+  const destination = els.destinationInput.value.trim();
+
+  if (!origin) {
+    showNeeds({ needs: 'origin' });
+    return;
+  }
+  if (!destination) {
+    showNeeds({ needs: 'destination' });
+    return;
+  }
+  if (!city) {
+    showNeeds({ needs: 'city' });
+    return;
+  }
+
+  const commute = { city, origin, destination, mode: state.mode || null };
+  state.lastCommute = commute;
+  safeStorageSet('raahai_commute', JSON.stringify(commute));
+  runAsk(commute, false, false, true);
 }
 
 async function handleSubmit() {
@@ -971,6 +1138,7 @@ async function toggleMic() {
 
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    hideStatusSections();
     const recorder = new MediaRecorder(stream);
     state.recorder = recorder;
     state.recordingChunks = [];
@@ -1018,21 +1186,28 @@ async function toggleMic() {
           }
           if (data.understood?.language && STRINGS[data.understood.language]) {
             state.lang = data.understood.language;
-            safeStorageSet('raahai_lang', state.lang);
             applyStrings();
+          }
+          const prevCity = els.cityInput.value.trim();
+          if (data.understood) {
+            if (data.understood.city) els.cityInput.value = data.understood.city;
+            if (data.understood.origin) els.originInput.value = data.understood.origin;
+            if (data.understood.destination) els.destinationInput.value = data.understood.destination;
+            if (data.understood.mode) {
+              state.mode = data.understood.mode;
+              els.modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
+            }
+          }
+          if (data.needs === 'city' && prevCity && data.understood?.origin && data.understood?.destination) {
+            els.cityInput.value = prevCity;
+            data.needs = null;
+            data.understood.city = prevCity;
           }
           if (data.needs) {
             showNeeds(data);
             return;
           }
           const u = data.understood;
-          els.cityInput.value = u.city || '';
-          els.originInput.value = u.origin || '';
-          els.destinationInput.value = u.destination || '';
-          if (u.mode) {
-            state.mode = u.mode;
-            els.modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
-          }
           state.pendingUnderstood = u;
           hideStatusSections();
           const confirmLine = t()
@@ -1063,6 +1238,11 @@ async function toggleMic() {
 // Event listeners
 els.micBtn.addEventListener('click', toggleMic);
 
+els.locationToggle.addEventListener('click', () => {
+  if (state.locationWatchId !== null) disableLiveLocation();
+  else enableLiveLocation();
+});
+
 els.confirmYesBtn.addEventListener('click', () => {
   const u = state.pendingUnderstood;
   if (!u) return;
@@ -1081,27 +1261,24 @@ els.confirmYesBtn.addEventListener('click', () => {
 
 els.confirmEditBtn.addEventListener('click', () => {
   els.confirmCard.classList.add('hidden');
+  if (els.manualFormDetails) els.manualFormDetails.open = true;
   els.originInput.focus();
 });
 
 els.chooseMetroBtn.addEventListener('click', () => {
   if (state.lastTransit && state.lastCommute) {
     renderTransitOptions(state.lastTransit, state.lastCommute, true);
+    const metroOpt = (state.lastTransit.options || []).find((o) => o.has_metro);
+    renderModeCard('metro', metroOpt, state.lastCommute);
   }
 });
 
 els.chooseBusBtn.addEventListener('click', () => {
   if (state.lastTransit && state.lastCommute) {
     renderTransitOptions(state.lastTransit, state.lastCommute, false);
+    const busOpt = (state.lastTransit.options || []).find((o) => !o.has_metro);
+    renderModeCard('bus', busOpt, state.lastCommute);
   }
-});
-
-els.langChips.forEach((chip) => {
-  chip.addEventListener('click', () => {
-    state.lang = chip.dataset.lang;
-    safeStorageSet('raahai_lang', state.lang);
-    applyStrings();
-  });
 });
 
 els.modeBtns.forEach((btn) => {

@@ -192,6 +192,7 @@ Rules:
 - Write origin_local and destination_local in the user's language (matching "language").
 - mode must be one of: "bus", "metro", "cab", "auto", or null if not stated.
 - when defaults to "today" if not stated.
+- If city is unambiguous (e.g., Pune -> Maharashtra, Mumbai -> Maharashtra, Delhi -> Delhi, Bengaluru -> Karnataka), fill state automatically instead of returning needs.
 - If city, state, origin, or destination is missing or ambiguous (for example, the same city name exists in several states), return:
   {"needs": "city"|"state"|"origin"|"destination", "options": ["..."], "understood": {...}}
   (include "options" only when disambiguating, e.g. state options).
@@ -399,9 +400,9 @@ app.get('/api/line', lightLimiter, async (req, res) => {
   }
 });
 
-app.post('/api/transit', heavyLimiter, async (req, res) => {
+app.post('/api/transit', lightLimiter, async (req, res) => {
   const startMs = Date.now();
-  const { city, origin, destination, language } = req.body || {};
+  const { city, origin, destination, language, originLatLng } = req.body || {};
   if (
     typeof city !== 'string' ||
     !city.trim() ||
@@ -413,11 +414,17 @@ app.post('/api/transit', heavyLimiter, async (req, res) => {
     return res.status(400).json({ error: 'bad_request' });
   }
 
+  const safeOriginLatLng = originLatLng &&
+    Number.isFinite(originLatLng.lat) && Number.isFinite(originLatLng.lng) &&
+    Math.abs(originLatLng.lat) <= 90 && Math.abs(originLatLng.lng) <= 180
+    ? { lat: originLatLng.lat, lng: originLatLng.lng }
+    : null;
   const result = await getTransitOptions({
     city: city.trim(),
     origin: origin.trim(),
     destination: destination.trim(),
     language: normalizeLanguage(language),
+    originLatLng: safeOriginLatLng,
   });
   console.log(
     JSON.stringify({
