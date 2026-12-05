@@ -228,6 +228,7 @@ body {
 }
 
 .field input,
+.field textarea,
 .needs-input-row input {
   width: 100%;
   min-height: 48px;
@@ -237,6 +238,11 @@ body {
   border-radius: 10px;
   background: #fff;
   color: var(--text);
+}
+
+.field textarea {
+  min-height: 72px;
+  resize: vertical;
 }
 
 .mode-group {
@@ -458,6 +464,13 @@ body {
   gap: 8px;
   font-weight: 700;
   margin-bottom: 8px;
+}
+
+.transit-option-name {
+  color: var(--primary);
+  font-size: 1rem;
+  font-weight: 800;
+  margin-bottom: 6px;
 }
 
 .transit-step {

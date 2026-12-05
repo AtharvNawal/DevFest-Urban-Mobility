@@ -3,6 +3,7 @@ const STRINGS = {
   en: {
     subtitle: 'Official commute notices in your language',
     typeInstead: 'Or type your trip',
+    tripDescription: 'Describe your trip (optional)',
     micTapToSpeak: 'Tap to speak your trip',
     micTapToStop: 'Listening... Tap to stop',
     micHint: 'Say start and destination (e.g., "Swargate to Katraj in Pune")',
@@ -38,6 +39,10 @@ const STRINGS = {
     openPuneMetro: 'Pune Metro WhatsApp',
     walkLabel: 'Walk',
     transitHeading: 'Transit options',
+    optionLabel: 'Option',
+    mixedTransit: 'Bus + metro',
+    cabLabel: 'Cab',
+    autoLabel: 'Auto rickshaw',
     useLiveLocation: 'Use my live location',
     stopLiveLocation: 'Stop live location',
     locationOff: 'Location sharing is off.',
@@ -80,6 +85,7 @@ const STRINGS = {
   hi: {
     subtitle: 'आपकी भाषा में आधिकारिक यात्रा सूचनाएँ',
     typeInstead: 'या लिखकर बताएँ',
+    tripDescription: 'अपनी यात्रा बताएँ (वैकल्पिक)',
     micTapToSpeak: 'बोलकर रास्ता बताएँ',
     micTapToStop: 'सुन रहा हूँ... रोकने के लिए टैप करें',
     micHint: 'कहाँ से कहाँ जाना है बोलें (जैसे "पुणे में स्वारगेट से कात्रज")',
@@ -115,6 +121,10 @@ const STRINGS = {
     openPuneMetro: 'पुणे मेट्रो WhatsApp',
     walkLabel: 'पैदल चलें',
     transitHeading: 'यात्रा विकल्प',
+    optionLabel: 'विकल्प',
+    mixedTransit: 'बस + मेट्रो',
+    cabLabel: 'कैब',
+    autoLabel: 'ऑटो',
     useLiveLocation: 'मेरी लाइव लोकेशन इस्तेमाल करें',
     stopLiveLocation: 'लाइव लोकेशन रोकें',
     locationOff: 'लोकेशन साझा करना बंद है।',
@@ -157,6 +167,7 @@ const STRINGS = {
   mr: {
     subtitle: 'तुमच्या भाषेत अधिकृत प्रवास सूचना',
     typeInstead: 'किंवा टाइप करा',
+    tripDescription: 'तुमचा प्रवास सांगा (पर्यायी)',
     micTapToSpeak: 'बोलून प्रवास सांगा',
     micTapToStop: 'ऐकत आहे... थांबण्यासाठी टॅप करा',
     micHint: 'कोठून कोठे जायचे ते बोला (उदा. "पुण्यात स्वारगेटहून कात्रजला")',
@@ -192,6 +203,10 @@ const STRINGS = {
     openPuneMetro: 'पुणे मेट्रो WhatsApp',
     walkLabel: 'चालत जा',
     transitHeading: 'प्रवास पर्याय',
+    optionLabel: 'पर्याय',
+    mixedTransit: 'बस + मेट्रो',
+    cabLabel: 'कॅब',
+    autoLabel: 'रिक्षा',
     useLiveLocation: 'माझे लाइव्ह लोकेशन वापरा',
     stopLiveLocation: 'लाइव्ह लोकेशन थांबवा',
     locationOff: 'लोकेशन शेअरिंग बंद आहे.',
@@ -294,6 +309,8 @@ const els = {
   originInput: document.getElementById('origin-input'),
   destinationInput: document.getElementById('destination-input'),
   labelCity: document.getElementById('label-city'),
+  labelTripDescription: document.getElementById('label-trip-description'),
+  tripDescription: document.getElementById('trip-description'),
   labelOrigin: document.getElementById('label-origin'),
   labelDestination: document.getElementById('label-destination'),
   labelMode: document.getElementById('label-mode'),
@@ -434,10 +451,12 @@ function applyStrings() {
   els.confirmYesBtn.textContent = s.confirmYes;
   els.confirmEditBtn.textContent = s.confirmEdit;
   els.labelCity.textContent = s.city;
+  els.labelTripDescription.textContent = s.tripDescription;
   els.labelOrigin.textContent = s.origin;
   els.labelDestination.textContent = s.destination;
   els.labelMode.textContent = s.mode;
   els.goBtn.textContent = s.go;
+  els.tripDescription.placeholder = s.micHint;
   els.loadingText.textContent = s.checkingProgress;
   els.confirmBanner.textContent = s.confirmNotice;
   els.refreshBtn.textContent = s.refreshNow;
@@ -475,6 +494,19 @@ function showError(code) {
   const s = t();
   els.errorText.textContent = s.errors[code] || s.errors.network_error;
   els.errorSection.classList.remove('hidden');
+}
+
+function fillCommuteForm(understood) {
+  if (!understood) return;
+  if (understood.city) els.cityInput.value = understood.city;
+  if (understood.origin) els.originInput.value = understood.origin;
+  if (understood.destination) els.destinationInput.value = understood.destination;
+  if (['bus', 'metro', 'cab', 'auto'].includes(understood.mode)) {
+    state.mode = understood.mode;
+    els.modeBtns.forEach((button) => {
+      button.classList.toggle('active', button.dataset.mode === state.mode);
+    });
+  }
 }
 
 function buildGoogleMapsUrl(origin, destination, city, travelmode) {
@@ -595,16 +627,7 @@ function renderModeCard(modeType, option, commute) {
     els.modeCard.appendChild(p);
   });
 
-  if (modeType === 'auto') {
-    const p = document.createElement('p');
-    p.textContent = s.fixedLines.meter;
-    p.style.fontWeight = '700';
-    els.modeCard.appendChild(p);
-    els.modeCard.classList.remove('hidden');
-    return;
-  }
-
-  if (modeType === 'cab') {
+  if (modeType === 'cab' || modeType === 'auto') {
     const o = option?.origin_latlng;
     const d = option?.destination_latlng;
     const uberUrl =
@@ -644,7 +667,9 @@ function renderModeCard(modeType, option, commute) {
     btn.href = 'https://wa.me/9420101990';
     btn.textContent = s.openPuneMetro;
   } else if (isPune(commute.city) && modeType === 'bus' && isAndroid()) {
-    btn.href = 'https://play.google.com/store/apps/details?id=in.chartr.pmpml';
+    const playStoreUrl = 'https://play.google.com/store/apps/details?id=in.chartr.pmpml';
+    btn.removeAttribute('target');
+    btn.href = `android-app://in.chartr.pmpml/#Intent;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`;
     btn.textContent = s.openPmpml;
   } else {
     btn.href = buildGoogleMapsUrl(commute.origin, commute.destination, commute.city, 'transit');
@@ -667,32 +692,33 @@ function renderTransitOptions(data, commute, filterMetro = null) {
   const options = Array.isArray(data?.options) ? data.options : [];
   const drive = data?.drive || null;
 
-  // Always show Cab & Auto cards with Google Maps driving time when available
+  // Show individually named cab and auto choices with the same live drive time.
   if (drive && drive.duration_text) {
-    const roadSummary = document.createElement('div');
-    roadSummary.className = 'card transit-option';
-    const hdr = document.createElement('div');
-    hdr.className = 'transit-option-header';
-    hdr.textContent = `🚕 ${s.modes.cab} / 🛺 ${s.modes.auto} • ${drive.duration_text}${
-      drive.distance_text ? ` (${drive.distance_text})` : ''
-    }`;
-    roadSummary.appendChild(hdr);
-    const sub = document.createElement('p');
-    sub.style.margin = '4px 0 0';
-    sub.textContent = s.fixedLines.meter;
-    roadSummary.appendChild(sub);
-    const fare = document.createElement('p');
-    fare.className = 'transit-fare-note';
-    fare.textContent = s.fareConfirm;
-    roadSummary.appendChild(fare);
-    roadSummary.addEventListener('click', () => {
-      renderModeCard(
-        'cab',
-        { origin_latlng: drive.origin_latlng, destination_latlng: drive.destination_latlng },
-        commute
-      );
-    });
-    els.transitOptionsList.appendChild(roadSummary);
+    for (const [mode, label, icon] of [
+      ['cab', s.cabLabel, '🚕'],
+      ['auto', s.autoLabel, '🛺'],
+    ]) {
+      const roadSummary = document.createElement('div');
+      roadSummary.className = 'card transit-option';
+      const hdr = document.createElement('div');
+      hdr.className = 'transit-option-header';
+      hdr.textContent = `${icon} ${label} • ${drive.duration_text}${
+        drive.distance_text ? ` (${drive.distance_text})` : ''
+      }`;
+      roadSummary.appendChild(hdr);
+      const fare = document.createElement('p');
+      fare.className = 'transit-fare-note';
+      fare.textContent = s.fareConfirm;
+      roadSummary.appendChild(fare);
+      roadSummary.addEventListener('click', () => {
+        renderModeCard(
+          mode,
+          { origin_latlng: drive.origin_latlng, destination_latlng: drive.destination_latlng },
+          commute
+        );
+      });
+      els.transitOptionsList.appendChild(roadSummary);
+    }
   }
 
   if (options.length === 0) {
@@ -726,9 +752,20 @@ function renderTransitOptions(data, commute, filterMetro = null) {
   // Always show all transit options with time and fare
   const listToRender = options;
 
-  listToRender.forEach((opt) => {
+  listToRender.forEach((opt, index) => {
     const card = document.createElement('div');
     card.className = 'card transit-option';
+
+    const modeTypes = new Set((opt.steps || []).map((step) => step.mode).filter((mode) => mode !== 'walk'));
+    const optionMode = modeTypes.has('metro') && modeTypes.has('bus')
+      ? s.mixedTransit
+      : opt.has_metro
+        ? s.modes.metro
+        : s.modes.bus;
+    const name = document.createElement('div');
+    name.className = 'transit-option-name';
+    name.textContent = `${optionMode} ${s.optionLabel} ${index + 1}`;
+    card.appendChild(name);
 
     const hdr = document.createElement('div');
     hdr.className = 'transit-option-header';
@@ -1061,14 +1098,22 @@ async function handleSubmit() {
   const origin = els.originInput.value.trim();
   const destination = els.destinationInput.value.trim();
   const mode = state.mode || null;
+  const tripDescription = els.tripDescription.value.trim();
 
   safeStorageSet('raahai_commute', JSON.stringify({ city, origin, destination, mode }));
 
-  if (!city || !origin || !destination) {
-    const combined = [origin, destination ? `to ${destination}` : '', city ? `in ${city}` : '']
-      .filter(Boolean)
-      .join(' ')
-      .trim();
+  if (tripDescription || !city || !origin || !destination) {
+    const combined = tripDescription
+      ? [
+          tripDescription,
+          origin ? `Starting from: ${origin}` : '',
+          destination ? `Going to: ${destination}` : '',
+          city ? `City: ${city}` : '',
+        ].filter(Boolean).join('. ')
+      : [origin, destination ? `to ${destination}` : '', city ? `in ${city}` : '']
+          .filter(Boolean)
+          .join(' ')
+          .trim();
 
     if (!combined) {
       showNeeds({ needs: !city ? 'city' : !origin ? 'origin' : 'destination' });
@@ -1091,24 +1136,28 @@ async function handleSubmit() {
         return;
       }
       if (data.needs) {
-        if (data.understood) {
-          if (data.understood.city) els.cityInput.value = data.understood.city;
-          if (data.understood.origin) els.originInput.value = data.understood.origin;
-          if (data.understood.destination) els.destinationInput.value = data.understood.destination;
-        }
+        fillCommuteForm(data.understood);
         showNeeds(data);
         return;
       }
       const u = data.understood;
+      fillCommuteForm(u);
       els.cityInput.value = u.city || city;
       els.originInput.value = u.origin || origin;
       els.destinationInput.value = u.destination || destination;
+      els.tripDescription.value = '';
       const commute = {
         city: els.cityInput.value.trim(),
         origin: els.originInput.value.trim(),
         destination: els.destinationInput.value.trim(),
         mode: u.mode || mode,
       };
+      if (commute.mode && commute.mode !== state.mode) {
+        state.mode = commute.mode;
+        els.modeBtns.forEach((button) => {
+          button.classList.toggle('active', button.dataset.mode === state.mode);
+        });
+      }
       state.lastCommute = commute;
       safeStorageSet('raahai_commute', JSON.stringify(commute));
       await runAsk(commute, false, false, false);
@@ -1189,15 +1238,7 @@ async function toggleMic() {
             applyStrings();
           }
           const prevCity = els.cityInput.value.trim();
-          if (data.understood) {
-            if (data.understood.city) els.cityInput.value = data.understood.city;
-            if (data.understood.origin) els.originInput.value = data.understood.origin;
-            if (data.understood.destination) els.destinationInput.value = data.understood.destination;
-            if (data.understood.mode) {
-              state.mode = data.understood.mode;
-              els.modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
-            }
-          }
+          fillCommuteForm(data.understood);
           if (data.needs === 'city' && prevCity && data.understood?.origin && data.understood?.destination) {
             els.cityInput.value = prevCity;
             data.needs = null;
