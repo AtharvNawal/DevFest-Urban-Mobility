@@ -1,4 +1,4 @@
-# RaahAI
+# DevFest Urban Mobility (RaahAI)
 
 RaahAI, a notice layer for commuters, built at Build with Gemini: Pune Metro Edition.
 
