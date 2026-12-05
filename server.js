@@ -259,7 +259,7 @@ Return JSON only.`;
     if (err?.status === 429) {
       return res.status(429).json({ error: 'rate_limited' });
     }
-    return res.status(400).json({ error: 'bad_request' });
+    return res.status(502).json({ error: 'search_unavailable' });
   }
 });
 
